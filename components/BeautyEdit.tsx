@@ -1,0 +1,17 @@
+"use client";
+import Link from "next/link";
+import Image from "next/image";
+import {Check,ShoppingBag,Sparkles,Bookmark,Plus} from "lucide-react";
+import {products,categories,getProduct,money,Product} from "@/lib/products";
+import {useStore} from "@/lib/store";
+import {useState} from "react";
+const presets=[{name:"Everyday essentials",ids:["anr","dior","olaplex"]},{name:"Evening edit",ids:["renergie","pillow-talk","jo-malone"]},{name:"Hair & fragrance",ids:["olaplex","jo-malone"]}];
+export default function BeautyEdit(){
+ const edit=useStore(s=>s.edit),setEdit=useStore(s=>s.setEdit),add=useStore(s=>s.add),cart=useStore(s=>s.cart);
+ const [message,setMessage]=useState("");
+ const selected=edit.map(getProduct).filter((p):p is Product=>!!p);
+ const total=selected.reduce((n,p)=>n+p.price,0);
+ function toggle(id:string){setEdit(edit.includes(id)?edit.filter(x=>x!==id):[...edit,id]);setMessage("")}
+ function addSelection(){const eligible=selected.filter(p=>(cart.find(l=>l.id===p.id)?.quantity??0)<10);eligible.forEach(p=>add(p.id));setMessage(eligible.length?`${eligible.length} products added to your bag.${eligible.length<selected.length?" Some items reached the bag limit.":""}`:"Your selected products reached the bag limit.");if(eligible.length)window.dispatchEvent(new Event("beaute:bag"))}
+ return <div className="wrap page-space"><div className="collection-intro"><div className="eyebrow">CURATED BY YOU</div><h1>Build your <em>beauty edit.</em></h1><p>Make a personal collection of your favorite beauty products. Your selections are saved in this browser.</p></div><div className="preset-bar"><Sparkles size={20}/><span>Start with an edit</span>{presets.map(p=><button className="button outline" key={p.name} onClick={()=>{setEdit(p.ids);setMessage("")}}>{p.name}</button>)}</div><div className="edit-layout"><section className="edit-products">{categories.map(c=><div key={c} className="edit-category"><h2>{c}</h2><div className="edit-options">{products.filter(p=>p.category===c).map(p=>{const chosen=edit.includes(p.id);return <button className={`edit-option ${chosen?"chosen":""}`} aria-pressed={chosen} key={p.id} onClick={()=>toggle(p.id)}><div className="edit-thumb"><Image src={p.image} alt={p.name} fill sizes="110px"/></div><div><small>{p.brand}</small><strong>{p.name}</strong><span>{money(p.price)}</span></div><span className="option-check">{chosen?<Check size={18}/>:<Plus size={18}/>}</span></button>})}</div></div>)}</section><aside className="summary edit-summary"><div className="eyebrow"><Bookmark size={15}/> YOUR SAVED EDIT</div><h2>{selected.length} {selected.length===1?"essential":"essentials"}</h2>{selected.length?selected.map(p=><div className="edit-line" key={p.id}><div className="edit-small-img"><Image src={p.image} alt={p.name} fill sizes="50px"/></div><span>{p.name}</span><strong>{money(p.price)}</strong></div>):<p className="fine-print">Choose products to create your personal collection.</p>}<div className="summary-line total"><span>Product total</span><strong>{money(total)}</strong></div><button className="button primary full" disabled={!selected.length} onClick={addSelection}><ShoppingBag size={18}/> Add edit to bag</button><button className="button outline full" disabled={!selected.length} onClick={()=>{setEdit([]);setMessage("")}}>Clear edit</button>{message&&<p className="notice" role="status">{message}</p>}<p className="fine-print">Saved locally. This is a shopping set, not a skincare or medical recommendation. No purchase takes place.</p></aside></div></div>
+}

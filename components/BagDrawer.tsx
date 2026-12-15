@@ -1,0 +1,13 @@
+"use client";
+import Link from "next/link";
+import Image from "next/image";
+import {ShoppingBag,Minus,Plus,Trash2,CheckCircle2} from "lucide-react";
+import {useStore} from "@/lib/store";
+import {getProduct,products,money} from "@/lib/products";
+import {calculateTotals,MAX_QUANTITY} from "@/lib/commerce";
+import Modal from "./Modal";
+export default function BagDrawer({open,onClose}:{open:boolean;onClose:()=>void}){
+ const cart=useStore(s=>s.cart),setQty=useStore(s=>s.setQuantity);
+ const totals=calculateTotals(cart,products),remaining=Math.max(0,5000-totals.subtotal);
+ return <Modal open={open} onClose={onClose} title="Your shopping bag" drawer>{cart.length?<><div className="delivery-progress"><span>{remaining?`${money(remaining)} until complimentary demo delivery`:<><CheckCircle2 size={16}/> Complimentary demo delivery unlocked</>}</span><div className="progress-track"><div style={{width:`${Math.min(100,totals.subtotal/5000*100)}%`}}/></div></div><div className="drawer-lines">{cart.map(l=>{const p=getProduct(l.id);return p?<div key={l.id} className="drawer-line"><Link href={`/studio/${p.id}`} onClick={onClose} className="drawer-thumb"><Image src={p.image} alt={p.name} fill sizes="100px"/></Link><div className="drawer-line-info"><small>{p.brand}</small><Link onClick={onClose} href={`/studio/${p.id}`}>{p.name}</Link><strong>{money(p.price*l.quantity)}</strong><div className="drawer-qty"><div className="quantity"><button onClick={()=>setQty(p.id,l.quantity-1)} disabled={l.quantity===1} aria-label={`Decrease ${p.name} quantity`}><Minus size={14}/></button><span>{l.quantity}</span><button onClick={()=>setQty(p.id,l.quantity+1)} disabled={l.quantity>=MAX_QUANTITY} aria-label={`Increase ${p.name} quantity`}><Plus size={14}/></button></div><button className="icon" aria-label={`Remove ${p.name}`} onClick={()=>setQty(p.id,0)}><Trash2 size={16}/></button></div></div></div>:null})}</div><div className="drawer-summary"><div><span>Subtotal</span><strong>{money(totals.subtotal)}</strong></div><div><span>Delivery</span><strong>{totals.shipping?money(totals.shipping):"Complimentary"}</strong></div><Link href="/checkout" onClick={onClose} className="button primary full">Demo checkout · {money(totals.total)}</Link><Link href="/cart" onClick={onClose} className="button outline full">View full bag</Link><p className="fine-print">No real payment or delivery.</p></div></>:<div className="empty-state drawer-empty"><ShoppingBag size={46}/><h2>Your bag is empty.</h2><p>Explore the collection and find your next favorite.</p><Link href="/collection" onClick={onClose} className="button primary">Browse collection</Link></div>}</Modal>
+}
